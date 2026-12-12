@@ -74,8 +74,10 @@ iprintf("\n Controllo completato!");
 
 while (1)
 {
-    swiWaitForVBlank();
+        swiWaitForVBlank();
+    }
 }
+
 int main(void)
 {
     // Schermo superiore: modalità bitmap a 16 bit
