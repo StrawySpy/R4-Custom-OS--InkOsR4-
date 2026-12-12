@@ -8,7 +8,42 @@
 #define LOGO_WIDTH  180
 #define LOGO_HEIGHT 180
 #define SCREEN_WIDTH 256
+bool checkFolder(const char *path)
+{
+    struct stat st;
 
+    // Controlla se la cartella esiste
+    if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
+        return true;
+
+    consoleClear();
+
+    iprintf("\n\n CARTELLA MANCANTE!\n\n");
+    iprintf(" %s\n\n", path);
+    iprintf(" Vuoi crearla?\n\n");
+    iprintf(" A = SI\n");
+    iprintf(" B = NO\n");
+
+    while (1)
+    {
+        scanKeys();
+        int keys = keysDown();
+
+        if (keys & KEY_A)
+        {
+            if (mkdir(path, 0777) == 0)
+                return true;
+
+            iprintf("\n Errore nella creazione!");
+            return false;
+        }
+
+        if (keys & KEY_B)
+            return false;
+
+        swiWaitForVBlank();
+    }
+}
 int main(void)
 {
     // Schermo superiore: modalità bitmap a 16 bit
