@@ -19,8 +19,7 @@ jobs:
 
       - name: Convert logo
         run: |
-          grit Source/data/logo.png -gb -gB16 -m! -ftc -oSource/source/logo.c -slogo
-
+          grit Source/data/logo.png -gb -gB16 -m! -ftc -o Source/source/logo
       - name: Compile InkOsR4
         run: make -C Source
 
