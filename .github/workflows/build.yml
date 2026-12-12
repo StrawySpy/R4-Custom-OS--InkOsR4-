@@ -1,0 +1,27 @@
+
+name: Build InkOsR4
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Compile Nintendo DS
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:20260610
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Compile InkOsR4
+        run: make -C Source
+
+      - name: Upload NDS file
+        uses: actions/upload-artifact@v4
+        with:
+          name: InkOsR4-NDS
+          path: Source/*.nds
