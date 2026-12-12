@@ -1,26 +1,77 @@
+
 #include <nds.h>
 #include <stdio.h>
+#include "logo.h"
+
+#define LOGO_WIDTH  180
+#define LOGO_HEIGHT 180
+#define SCREEN_WIDTH 256
 
 int main(void)
 {
+    // Schermo superiore: modalità bitmap a 16 bit
+    videoSetMode(MODE_5_2D);
+    vramSetBankA(VRAM_A_MAIN_BG);
+
+    int bg = bgInit(3, BgType_Bmp16, BgSize_B16_256x256, 0, 0);
+
+    // Sfondo bianco
+    setBackdropColor(0x7FFF);
+
+    // Posizione centrale del logo
+    u16 *screen = (u16 *)bgGetGfxPtr(bg);
+    const u16 *source = (const u16 *)logoBitmap;
+
+    int x = (SCREEN_WIDTH - LOGO_WIDTH) / 2;
+    int y = (192 - LOGO_HEIGHT) / 2;
+
+    for (int row = 0; row < LOGO_HEIGHT; row++)
+    {
+        dmaCopy(
+            source + row * LOGO_WIDTH,
+            screen + (y + row) * SCREEN_WIDTH + x,
+            LOGO_WIDTH * sizeof(u16)
+        );
+    }
+
+    // Schermo inferiore: console
     consoleDemoInit();
+    consoleClear();
 
-    iprintf("\x1b[2J");
-    iprintf("\x1b[5;8HINK OS R4");
-    iprintf("\x1b[7;5HCustom Nintendo DS OS");
-    iprintf("\x1b[11;3HWelcome to InkOsR4!");
-    iprintf("\x1b[16;2HPress START to continue");
+    iprintf("\x1b[12;11HPremi START");
 
+    // Logo inizialmente nascosto dal bianco
+    setBrightness(1, 16);
+    setBrightness(2, 0);
+
+    // Dissolvenza in entrata
+    for (int i = 16; i >= 0; i--)
+    {
+        setBrightness(1, i);
+        swiWaitForVBlank();
+    }
+
+    // Attesa del pulsante START
     while (1)
     {
         scanKeys();
-        int keys = keysDown();
 
-        if (keys & KEY_START)
-        {
-            iprintf("\x1b[18;5HSystem starting...");
-        }
+        if (keysDown() & KEY_START)
+            break;
 
+        swiWaitForVBlank();
+    }
+
+    // Dissolvenza in uscita
+    for (int i = 0; i <= 16; i++)
+    {
+        setBrightness(1, i);
+        swiWaitForVBlank();
+    }
+
+    // Schermata bianca in attesa della HOME
+    while (1)
+    {
         swiWaitForVBlank();
     }
 
