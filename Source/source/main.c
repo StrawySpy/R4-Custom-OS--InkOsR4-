@@ -7,7 +7,7 @@
 #include <errno.h>
 #define LOGO_WIDTH  180
 #define LOGO_HEIGHT 180
-#define SCREEN_WIDTH 256
+#define INK_SCREEN_WIDTH 256
 bool checkFolder(const char *path)
 {
     struct stat st;
