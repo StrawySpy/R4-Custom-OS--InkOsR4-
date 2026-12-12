@@ -14,7 +14,7 @@ int main(void)
     vramSetBankA(VRAM_A_MAIN_BG);
 
     int bg = bgInit(3, BgType_Bmp16, BgSize_B16_256x256, 0, 0);
-
+bgShow(bg);
     // Sfondo bianco
     setBackdropColor(0x7FFF);
 
