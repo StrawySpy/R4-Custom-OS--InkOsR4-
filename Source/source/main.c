@@ -25,15 +25,14 @@ bgShow(bg);
     int x = (SCREEN_WIDTH - LOGO_WIDTH) / 2;
     int y = (192 - LOGO_HEIGHT) / 2;
 
-    for (int row = 0; row < LOGO_HEIGHT; row++)
+for (int row = 0; row < LOGO_HEIGHT; row++)
+{
+    for (int col = 0; col < LOGO_WIDTH; col++)
     {
-        dmaCopy(
-            source + row * LOGO_WIDTH,
-            screen + (y + row) * SCREEN_WIDTH + x,
-            LOGO_WIDTH * sizeof(u16)
-        );
+        screen[(y + row) * SCREEN_WIDTH + x + col] =
+            source[row * LOGO_WIDTH + col] | 0x8000;
     }
-
+}
     // Schermo inferiore: console
     consoleDemoInit();
     consoleClear();
