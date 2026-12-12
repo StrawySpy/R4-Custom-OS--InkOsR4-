@@ -7,16 +7,13 @@ TARGET := InkOsR4
 BUILD := build
 
 SOURCES := source
-INCLUDES := include
-
-GAME_TITLE := InkOsR4
-GAME_SUBTITLE1 := R4 Custom OS
-GAME_SUBTITLE2 := Multi-console launcher
+INCLUDES := include build
 
 ARCH := -march=armv5te -mtune=arm946e-s -mthumb
 
 CFLAGS := -g -Wall -O2 -ffunction-sections -fdata-sections
-CFLAGS += $(ARCH) -DARM9
+CFLAGS += $(ARCH)
+CFLAGS += $(INCLUDE) -DARM9
 
 CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions
 ASFLAGS := -g $(ARCH)
@@ -24,7 +21,11 @@ ASFLAGS := -g $(ARCH)
 LDFLAGS = -specs=ds_arm9.specs -g $(ARCH) -Wl,-Map,$(notdir $*.map)
 
 LIBS := -lnds9
-LIBDIRS := $(LIBNDS)
+LIBDIRS := $(LIBNDS) $(PORTLIBS)
+
+GAME_TITLE := InkOsR4
+GAME_SUBTITLE1 := R4 Custom OS
+GAME_SUBTITLE2 := Multi-console launcher
 
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
@@ -33,10 +34,9 @@ export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
 export DEPSDIR := $(CURDIR)/$(BUILD)
 
 CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-
 export OFILES := $(CFILES:.c=.o)
 
-export INCLUDE := $(foreach dir,$(INCLUDES),-iquote $(CURDIR)/$(dir)) \
+export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
 -I$(CURDIR)/$(BUILD)
 
