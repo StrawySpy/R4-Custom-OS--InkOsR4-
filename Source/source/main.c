@@ -24,25 +24,57 @@ bool checkFolder(const char *path)
     iprintf(" A = SI\n");
     iprintf(" B = NO\n");
 
+// Inizializzazione microSD
+consoleClear();
+
+iprintf("\n\n INKOS R4\n");
+iprintf("\n Controllo microSD...\n");
+
+if (!fatInitDefault())
+{
+    consoleClear();
+    iprintf("\n\n ERRORE MICROSD!\n");
+    iprintf("\n Scheda non rilevata.");
+
     while (1)
-    {
-        scanKeys();
-        int keys = keysDown();
-
-        if (keys & KEY_A)
-        {
-            if (mkdir(path, 0777) == 0)
-                return true;
-
-            iprintf("\n Errore nella creazione!");
-            return false;
-        }
-
-        if (keys & KEY_B)
-            return false;
-
         swiWaitForVBlank();
-    }
+}
+
+// Controllo cartelle principali
+checkFolder("fat:/ROMs");
+checkFolder("fat:/Saves");
+checkFolder("fat:/Emulators");
+
+// Controllo sottocartelle ROMs
+checkFolder("fat:/ROMs/NDS");
+checkFolder("fat:/ROMs/GBA");
+checkFolder("fat:/ROMs/GB");
+checkFolder("fat:/ROMs/GBC");
+checkFolder("fat:/ROMs/NES");
+checkFolder("fat:/ROMs/SNES");
+
+// Controllo sottocartelle Saves
+checkFolder("fat:/Saves/NDS");
+checkFolder("fat:/Saves/GBA");
+checkFolder("fat:/Saves/GB");
+checkFolder("fat:/Saves/GBC");
+checkFolder("fat:/Saves/NES");
+checkFolder("fat:/Saves/SNES");
+
+// Controllo sottocartelle Emulators
+checkFolder("fat:/Emulators/GBA");
+checkFolder("fat:/Emulators/GB-GBC");
+checkFolder("fat:/Emulators/NES");
+checkFolder("fat:/Emulators/SNES");
+
+// Fine controllo
+consoleClear();
+iprintf("\n\n INKOS R4\n");
+iprintf("\n Controllo completato!");
+
+while (1)
+{
+    swiWaitForVBlank();
 }
 int main(void)
 {
