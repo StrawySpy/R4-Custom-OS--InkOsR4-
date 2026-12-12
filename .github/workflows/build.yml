@@ -17,6 +17,10 @@ jobs:
       - name: Download repository
         uses: actions/checkout@v4
 
+      - name: Convert logo
+        run: |
+          grit Source/data/logo.png -gB8 -m!
+
       - name: Compile InkOsR4
         run: make -C Source
 
