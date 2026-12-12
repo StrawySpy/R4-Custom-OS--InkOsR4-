@@ -69,9 +69,12 @@ checkFolder("fat:/Emulators/SNES");
 
 // Fine controllo
 consoleClear();
-iprintf("\n\n INKOS R4\n");
-iprintf("\n Controllo completato!");
+consoleClear();
 
+iprintf("\n\n INKOS R4\n");
+iprintf("\n Controllo microSD...\n");
+
+if (!fatInitDefault())
 while (1)
 {
         swiWaitForVBlank();
