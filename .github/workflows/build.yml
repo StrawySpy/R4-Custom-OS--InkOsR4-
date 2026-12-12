@@ -22,6 +22,10 @@ jobs:
           grit Source/data/logo.png -gb -gB16 -m! -ftc -o Source/source/logo
                     echo "FILE GENERATI:"
           find Source -iname "logo*"
+                    echo "=== LOGO.H ==="
+          cat Source/source/logo.h
+          echo "=== LOGO.C ==="
+          head -n 35 Source/source/logo.c
       - name: Compile InkOsR4
         run: make -C Source
 
