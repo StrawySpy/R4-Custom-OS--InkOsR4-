@@ -2,7 +2,9 @@
 #include <nds.h>
 #include <stdio.h>
 #include "logo.h"
-
+#include <fat.h>
+#include <sys/stat.h>
+#include <errno.h>
 #define LOGO_WIDTH  180
 #define LOGO_HEIGHT 180
 #define SCREEN_WIDTH 256
