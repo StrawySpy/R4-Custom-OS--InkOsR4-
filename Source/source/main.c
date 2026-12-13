@@ -9,6 +9,7 @@
 #include <dirent.h>
 #include "logo.h"
 #include "background.h"
+#include "title.h"
 #define LOGO_WIDTH 180
 #define LOGO_HEIGHT 180
 #define INK_SCREEN_WIDTH 256
