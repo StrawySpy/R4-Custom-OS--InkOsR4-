@@ -136,9 +136,29 @@ int main(void)
     bgShow(bg);
 
     setBackdropColor(0x7FFF);
+const u16 *background = (const u16 *)backgroundBitmap;
 
-    u16 *screen = (u16 *)bgGetGfxPtr(bg);
-    const u16 *source = (const u16 *)logoBitmap;
+for (int row = 0; row < 192; row++)
+{
+    for (int col = 0; col < 256; col++)
+    {
+        screen[row * 256 + col] =
+            background[row * 256 + col] | 0x8000;
+    }
+}
+u16 *screen = (u16 *)bgGetGfxPtr(bg);
+const u16 *source = (const u16 *)logoBitmap;
+
+const u16 *background = (const u16 *)backgroundBitmap;
+
+for (int row = 0; row < 192; row++)
+{
+    for (int col = 0; col < 256; col++)
+    {
+        screen[row * 256 + col] =
+            background[row * 256 + col] | 0x8000;
+    }
+}
 
     int x = (INK_SCREEN_WIDTH - LOGO_WIDTH) / 2;
     int y = (192 - LOGO_HEIGHT) / 2;
