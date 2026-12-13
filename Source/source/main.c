@@ -10,7 +10,33 @@
 #define LOGO_WIDTH 180
 #define LOGO_HEIGHT 180
 #define INK_SCREEN_WIDTH 256
+#define MAX_GAMES 100
 
+typedef struct
+{
+    char name[128];
+    char path[256];
+} Game;
+
+Game games[MAX_GAMES];
+int gameCount = 0;
+
+bool isRomFile(const char *name)
+{
+    const char *ext = strrchr(name, '.');
+
+    if (ext == NULL)
+        return false;
+
+    return
+        strcasecmp(ext, ".nds") == 0 ||
+        strcasecmp(ext, ".gba") == 0 ||
+        strcasecmp(ext, ".gb") == 0 ||
+        strcasecmp(ext, ".gbc") == 0 ||
+        strcasecmp(ext, ".nes") == 0 ||
+        strcasecmp(ext, ".sfc") == 0 ||
+        strcasecmp(ext, ".smc") == 0;
+}
 bool checkFolder(const char *path)
 {
     struct stat st;
