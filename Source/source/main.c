@@ -2,6 +2,7 @@
 #include <nds.h>
 #include <stdio.h>
 #include <stdbool.h>
+#include <strings.h>
 #include <fat.h>
 #include <sys/stat.h>
 #include "logo.h"
@@ -47,7 +48,17 @@ void scanFolder(const char *folder)
 
     while ((entry = readdir(dir)) != NULL)
     {
-        if (entry->d_type != DT_REG)
+        if (entry->d_name[0] == '.')
+            continue;
+
+        char fullPath[256];
+
+        snprintf(fullPath, sizeof(fullPath),
+                 "%s/%s", folder, entry->d_name);
+
+        struct stat st;
+
+        if (stat(fullPath, &st) != 0 || !S_ISREG(st.st_mode))
             continue;
 
         if (!isRomFile(entry->d_name))
@@ -62,13 +73,13 @@ void scanFolder(const char *folder)
 
         snprintf(games[gameCount].path,
                  sizeof(games[gameCount].path),
-                 "%s/%s", folder, entry->d_name);
+                 "%s", fullPath);
 
         gameCount++;
     }
 
     closedir(dir);
-}}
+}
 bool checkFolder(const char *path)
 {
     struct stat st;
