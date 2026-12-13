@@ -225,14 +225,53 @@ scanFolder("fat:/ROMs/GB");
 scanFolder("fat:/ROMs/GBC");
 scanFolder("fat:/ROMs/NES");
 scanFolder("fat:/ROMs/SNES");
-    // CONTROLLO COMPLETATO
+// LISTA GIOCHI
+int selected = 0;
+int firstVisible = 0;
+
+while (1)
+{
     consoleClear();
 
-    iprintf("\n\n INKOS R4");
-    iprintf("\n\n Controllo completato!");
+    iprintf("\n INKOS R4");
+    iprintf("\n Giochi trovati: %d\n\n", gameCount);
 
-    while (1)
-        swiWaitForVBlank();
+    if (gameCount == 0)
+    {
+        iprintf(" Nessun gioco trovato.");
+    }
+    else
+    {
+        for (int i = 0; i < 10; i++)
+        {
+            int index = firstVisible + i;
 
-    return 0;
+            if (index >= gameCount)
+                break;
+
+            iprintf("%c %.27s\n",
+                index == selected ? '>' : ' ',
+                games[index].name);
+        }
+    }
+
+    scanKeys();
+    int keys = keysDown();
+
+    if (gameCount > 0)
+    {
+        if ((keys & KEY_UP) && selected > 0)
+            selected--;
+
+        if ((keys & KEY_DOWN) && selected < gameCount - 1)
+            selected++;
+
+        if (selected < firstVisible)
+            firstVisible = selected;
+
+        if (selected >= firstVisible + 10)
+            firstVisible = selected - 9;
+    }
+
+    swiWaitForVBlank();
 }
