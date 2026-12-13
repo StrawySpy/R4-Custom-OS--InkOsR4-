@@ -139,7 +139,6 @@ int main(void)
 
 u16 *screen = (u16 *)bgGetGfxPtr(bg);
 const u16 *source = (const u16 *)logoBitmap;
-
 const u16 *background = (const u16 *)backgroundBitmap;
 
 for (int row = 0; row < 192; row++)
