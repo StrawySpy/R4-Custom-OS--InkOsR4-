@@ -7,15 +7,19 @@
 #include <fat.h>
 #include <sys/stat.h>
 #include <dirent.h>
+
 #include "logo.h"
 #include "background.h"
 #include "title.h"
+
 #define LOGO_WIDTH 180
 #define LOGO_HEIGHT 180
-#define INK_SCREEN_WIDTH 256
+#define TITLE_WIDTH 256
+#define TITLE_HEIGHT 80
+#define SCREEN_WIDTH 256
+#define SCREEN_HEIGHT 192
 #define MAX_GAMES 100
 
-// STRUTTURA GIOCO
 typedef struct
 {
     char name[128];
@@ -25,7 +29,7 @@ typedef struct
 Game games[MAX_GAMES];
 int gameCount = 0;
 
-// RICONOSCIMENTO FORMATI ROM
+// RICONOSCIMENTO FORMATI
 bool isRomFile(const char *name)
 {
     const char *ext = strrchr(name, '.');
@@ -43,7 +47,7 @@ bool isRomFile(const char *name)
         strcasecmp(ext, ".smc") == 0;
 }
 
-// SCANSIONE CARTELLA ROM
+// SCANSIONE CARTELLE
 void scanFolder(const char *folder)
 {
     DIR *dir = opendir(folder);
@@ -88,7 +92,7 @@ void scanFolder(const char *folder)
     closedir(dir);
 }
 
-// CONTROLLO E CREAZIONE CARTELLE
+// CONTROLLO CARTELLE
 bool checkFolder(const char *path)
 {
     struct stat st;
@@ -100,9 +104,8 @@ bool checkFolder(const char *path)
 
     iprintf("\n\n CARTELLA MANCANTE!\n\n");
     iprintf(" %s\n\n", path);
-    iprintf(" Vuoi crearla?\n\n");
-    iprintf(" A = SI\n");
-    iprintf(" B = NO\n");
+    iprintf(" A = CREA\n");
+    iprintf(" B = SALTA\n");
 
     while (1)
     {
@@ -114,7 +117,7 @@ bool checkFolder(const char *path)
             if (mkdir(path, 0777) == 0)
                 return true;
 
-            iprintf("\n Errore nella creazione!");
+            iprintf("\n Errore creazione!");
             return false;
         }
 
@@ -125,58 +128,64 @@ bool checkFolder(const char *path)
     }
 }
 
-// PROGRAMMA PRINCIPALE
-int main(void)
+// COPIA IMMAGINE 256x192
+void drawBackground(u16 *screen)
 {
-    // SCHERMO SUPERIORE
-    videoSetMode(MODE_5_2D);
-    vramSetBankA(VRAM_A_MAIN_BG);
+    const u16 *image = (const u16 *)backgroundBitmap;
 
-    int bg = bgInit(3, BgType_Bmp16,
-                    BgSize_B16_256x256, 0, 0);
-    bgShow(bg);
-
-    setBackdropColor(0x7FFF);
-
-u16 *screen = (u16 *)bgGetGfxPtr(bg);
-const u16 *source = (const u16 *)logoBitmap;
-const u16 *background = (const u16 *)backgroundBitmap;
-
-for (int row = 0; row < 192; row++)
-{
-    for (int col = 0; col < 256; col++)
+    for (int y = 0; y < SCREEN_HEIGHT; y++)
     {
-        screen[row * 256 + col] =
-            background[row * 256 + col] | 0x8000;
+        for (int x = 0; x < SCREEN_WIDTH; x++)
+        {
+            screen[y * SCREEN_WIDTH + x] =
+                image[y * SCREEN_WIDTH + x] | 0x8000;
+        }
     }
 }
 
-    int x = (INK_SCREEN_WIDTH - LOGO_WIDTH) / 2;
-    int y = (192 - LOGO_HEIGHT) / 2;
+// PROGRAMMA PRINCIPALE
+int main(void)
+{
+    // SCHERMO SUPERIORE: LOGO
+    videoSetMode(MODE_5_2D);
+    vramSetBankA(VRAM_A_MAIN_BG);
 
-    for (int row = 0; row < LOGO_HEIGHT; row++)
+    int topBg = bgInit(3, BgType_Bmp16,
+                       BgSize_B16_256x256, 0, 0);
+
+    bgShow(topBg);
+
+    setBackdropColor(0x7FFF);
+
+    u16 *topScreen = (u16 *)bgGetGfxPtr(topBg);
+
+    const u16 *logo = (const u16 *)logoBitmap;
+
+    int logoX = (SCREEN_WIDTH - LOGO_WIDTH) / 2;
+    int logoY = (SCREEN_HEIGHT - LOGO_HEIGHT) / 2;
+
+    for (int y = 0; y < SCREEN_HEIGHT; y++)
     {
-        for (int col = 0; col < LOGO_WIDTH; col++)
+        for (int x = 0; x < SCREEN_WIDTH; x++)
+            topScreen[y * SCREEN_WIDTH + x] = 0xFFFF;
+    }
+
+    for (int y = 0; y < LOGO_HEIGHT; y++)
+    {
+        for (int x = 0; x < LOGO_WIDTH; x++)
         {
-            screen[(y + row) * INK_SCREEN_WIDTH + x + col] =
-                source[row * LOGO_WIDTH + col] | 0x8000;
+            topScreen[(logoY + y) * SCREEN_WIDTH + logoX + x] =
+                logo[y * LOGO_WIDTH + x] | 0x8000;
         }
     }
 
-    // SCHERMO INFERIORE
+    // SCHERMO INFERIORE: MESSAGGIO INIZIALE
     consoleDemoInit();
     consoleClear();
 
-    iprintf("\x1b[12;11HPremi START");
-
-    // DISSOLVENZA IN ENTRATA
-    setBrightness(1, 16);
-
-    for (int i = 16; i >= 0; i--)
-    {
-        setBrightness(1, i);
-        swiWaitForVBlank();
-    }
+    iprintf("\n\n\n\n");
+    iprintf("       INK N' JOY R4\n\n");
+    iprintf("        Premi START");
 
     // ATTESA START
     while (1)
@@ -189,14 +198,7 @@ for (int row = 0; row < 192; row++)
         swiWaitForVBlank();
     }
 
-    // DISSOLVENZA IN USCITA
-    for (int i = 0; i <= 16; i++)
-    {
-        setBrightness(1, i);
-        swiWaitForVBlank();
-    }
-
-    // INIZIALIZZAZIONE MICROSD
+    // CONTROLLO MICROSD
     consoleClear();
 
     iprintf("\n\n INKOS R4\n");
@@ -239,7 +241,7 @@ for (int row = 0; row < 192; row++)
     checkFolder("fat:/Emulators/NES");
     checkFolder("fat:/Emulators/SNES");
 
-    // SCANSIONE ROM
+    // SCANSIONE GIOCHI
     scanFolder("fat:/ROMs/NDS");
     scanFolder("fat:/ROMs/GBA");
     scanFolder("fat:/ROMs/GB");
@@ -247,53 +249,38 @@ for (int row = 0; row < 192; row++)
     scanFolder("fat:/ROMs/NES");
     scanFolder("fat:/ROMs/SNES");
 
-    // LISTA GIOCHI
-    int selected = 0;
-    int firstVisible = 0;
+    // SCHERMATA GRAFICA DOPO IL LOGO
+    drawBackground(topScreen);
 
+    // TITOLO IN ALTO
+    const u16 *title = (const u16 *)titleBitmap;
+
+    for (int y = 0; y < TITLE_HEIGHT; y++)
+    {
+        for (int x = 0; x < TITLE_WIDTH; x++)
+        {
+            topScreen[y * SCREEN_WIDTH + x] =
+                title[y * TITLE_WIDTH + x] | 0x8000;
+        }
+    }
+
+    // SCHERMO INFERIORE GRAFICO
+    videoSetModeSub(MODE_5_2D);
+    vramSetBankC(VRAM_C_SUB_BG);
+
+    int bottomBg = bgInitSub(3, BgType_Bmp16,
+                             BgSize_B16_256x256, 0, 0);
+
+    bgShow(bottomBg);
+
+    u16 *bottomScreen = (u16 *)bgGetGfxPtr(bottomBg);
+
+    drawBackground(bottomScreen);
+
+    // CICLO PRINCIPALE
     while (1)
     {
-        consoleClear();
-
-        iprintf("\n INKOS R4");
-        iprintf("\n Giochi trovati: %d\n\n", gameCount);
-
-        if (gameCount == 0)
-        {
-            iprintf(" Nessun gioco trovato.");
-        }
-        else
-        {
-            for (int i = 0; i < 10; i++)
-            {
-                int index = firstVisible + i;
-
-                if (index >= gameCount)
-                    break;
-
-                iprintf("%c %.27s\n",
-                    index == selected ? '>' : ' ',
-                    games[index].name);
-            }
-        }
-
         scanKeys();
-        int keys = keysDown();
-
-        if (gameCount > 0)
-        {
-            if ((keys & KEY_UP) && selected > 0)
-                selected--;
-
-            if ((keys & KEY_DOWN) && selected < gameCount - 1)
-                selected++;
-
-            if (selected < firstVisible)
-                firstVisible = selected;
-
-            if (selected >= firstVisible + 10)
-                firstVisible = selected - 9;
-        }
 
         swiWaitForVBlank();
     }
