@@ -17,16 +17,16 @@ jobs:
       - name: Download repository
         uses: actions/checkout@v4
 
-      - name: Convert logo
+      - name: Convert graphics
         run: |
           grit Source/data/logo.png -gb -gB16 -m! -ftc -o Source/source/logo
-                    grit Source/data/background.png -gb -gB16 -m! -ftc -o Source/source/background
-                    echo "FILE GENERATI:"
-          find Source -iname "logo*"
-                    echo "=== LOGO.H ==="
-          cat Source/source/logo.h
-          echo "=== LOGO.C ==="
-          head -n 35 Source/source/logo.c
+          grit Source/data/background.png -gb -gB16 -m! -ftc -o Source/source/background
+          grit Source/data/title.png -gb -gB16 -m! -ftc -o Source/source/title
+
+          echo "FILE GENERATI:"
+          find Source/source -iname "*.h"
+          find Source/source -iname "*.c"
+
       - name: Compile InkOsR4
         run: make -C Source
 
