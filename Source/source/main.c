@@ -36,7 +36,39 @@ bool isRomFile(const char *name)
         strcasecmp(ext, ".nes") == 0 ||
         strcasecmp(ext, ".sfc") == 0 ||
         strcasecmp(ext, ".smc") == 0;
-}
+void scanFolder(const char *folder)
+{
+    DIR *dir = opendir(folder);
+
+    if (dir == NULL)
+        return;
+
+    struct dirent *entry;
+
+    while ((entry = readdir(dir)) != NULL)
+    {
+        if (entry->d_type != DT_REG)
+            continue;
+
+        if (!isRomFile(entry->d_name))
+            continue;
+
+        if (gameCount >= MAX_GAMES)
+            break;
+
+        snprintf(games[gameCount].name,
+                 sizeof(games[gameCount].name),
+                 "%s", entry->d_name);
+
+        snprintf(games[gameCount].path,
+                 sizeof(games[gameCount].path),
+                 "%s/%s", folder, entry->d_name);
+
+        gameCount++;
+    }
+
+    closedir(dir);
+}}
 bool checkFolder(const char *path)
 {
     struct stat st;
