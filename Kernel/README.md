@@ -16,3 +16,13 @@
 - MicroSD access
 - Unified multi-console game library
 - Custom graphical interface
+
+## Hardware identification
+
+- PCB: Red
+- PCB code: 004H
+- Shell: Dark transparent grey
+- MicroSD slot: Top
+- Previous menu: White background with icons
+- Possible family: Ace3DS+ / R4iLS
+- Exact variant: Unconfirmed
