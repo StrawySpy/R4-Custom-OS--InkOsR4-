@@ -218,7 +218,13 @@ int main(void)
     checkFolder("fat:/Emulators/GB-GBC");
     checkFolder("fat:/Emulators/NES");
     checkFolder("fat:/Emulators/SNES");
-
+// SCANSIONE ROM
+scanFolder("fat:/ROMs/NDS");
+scanFolder("fat:/ROMs/GBA");
+scanFolder("fat:/ROMs/GB");
+scanFolder("fat:/ROMs/GBC");
+scanFolder("fat:/ROMs/NES");
+scanFolder("fat:/ROMs/SNES");
     // CONTROLLO COMPLETATO
     consoleClear();
 
