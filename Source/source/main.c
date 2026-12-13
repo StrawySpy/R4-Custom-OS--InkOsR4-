@@ -5,7 +5,8 @@
 #include <fat.h>
 #include <sys/stat.h>
 #include "logo.h"
-
+#include <dirent.h>
+#include <string.h>
 #define LOGO_WIDTH 180
 #define LOGO_HEIGHT 180
 #define INK_SCREEN_WIDTH 256
