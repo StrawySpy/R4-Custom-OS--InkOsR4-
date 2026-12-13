@@ -8,7 +8,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include "logo.h"
-
+#include "background.h"
 #define LOGO_WIDTH 180
 #define LOGO_HEIGHT 180
 #define INK_SCREEN_WIDTH 256
