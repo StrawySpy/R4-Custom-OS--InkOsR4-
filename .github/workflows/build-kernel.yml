@@ -1,0 +1,37 @@
+
+name: Build InkOS R4 Kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    name: Build Flashcard Bootstrap
+    runs-on: ubuntu-latest
+    container:
+      image: skylyrac/blocksds:slim-latest
+
+    steps:
+      - name: Checkout InkOS R4
+        uses: actions/checkout@v4
+
+      - name: Download Flashcard Bootstrap
+        uses: actions/checkout@v4
+        with:
+          repository: lifehackerhansol/flashcard-bootstrap
+          ref: master
+          path: FlashcardBootstrap
+          submodules: recursive
+
+      - name: Compile Bootstrap
+        working-directory: FlashcardBootstrap
+        run: bash build.sh
+
+      - name: Upload Kernel Files
+        uses: actions/upload-artifact@v4
+        with:
+          name: InkOS-R4-Kernel
+          path: FlashcardBootstrap/bootstrap.zip
