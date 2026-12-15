@@ -1,4 +1,3 @@
-
 name: Build InkOS R4 Kernel
 
 on:
@@ -25,6 +24,11 @@ jobs:
           ref: master
           path: FlashcardBootstrap
           submodules: recursive
+
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y build-essential python3
 
       - name: Compile Bootstrap
         working-directory: FlashcardBootstrap
