@@ -39,15 +39,18 @@ jobs:
 
       - name: Compile Bootstrap
         working-directory: FlashcardBootstrap
-        run: VERBOSE=1 bash build.sh
-      - name: Show generated files
         run: |
-          echo "CONTENUTO BOOTSTRAP:"
-          find FlashcardBootstrap -type f \( -name "*.nds" -o -name "*.zip" \)
+          cc -o resource/dsbize/dsbize resource/dsbize/dsbize.c
+          c++ -o resource/r4denc/r4denc resource/r4denc/r4denc.cpp
+          mkdir -p data
+          make -C bootloader LOADBIN=$PWD/data/load.bin NO_SDMMC=1
+          make _ds_menu.dat ACEP/_ds_menu.dat
 
       - name: Upload Kernel Files
         uses: actions/upload-artifact@v4
         with:
-          name: InkOS-R4-Kernel
-          path: FlashcardBootstrap/**/*.nds
-          if-no-files-found: warn
+          name: InkOS-R4-Candidates
+          path: |
+            FlashcardBootstrap/_ds_menu.dat
+            FlashcardBootstrap/ACEP/_ds_menu.dat
+          if-no-files-found: error
