@@ -53,4 +53,5 @@ jobs:
           path: |
             FlashcardBootstrap/_ds_menu.dat
             FlashcardBootstrap/ACEP/_ds_menu.dat
+            FlashcardBootstrap/R4iLS/_dsmenu.dat
           if-no-files-found: error
