@@ -92,6 +92,45 @@ void scanFolder(const char *folder)
     closedir(dir);
 }
 
+#define MENU_VISIBLE 8
+
+int selectedGame = 0;
+int firstVisible = 0;
+
+void drawGameMenu(void)
+{
+    consoleClear();
+
+    iprintf("      INKOS R4 - GIOCHI\n");
+    iprintf("------------------------------\n");
+    iprintf("Giochi trovati: %d\n\n", gameCount);
+
+    if (gameCount == 0)
+    {
+        iprintf("Nessun gioco trovato!\n\n");
+        iprintf("Inserisci i giochi nelle\n");
+        iprintf("cartelle ROMs.");
+    }
+    else
+    {
+        for (int i = 0; i < MENU_VISIBLE; i++)
+        {
+            int index = firstVisible + i;
+
+            if (index >= gameCount)
+                break;
+
+            iprintf("%c %s\n",
+                index == selectedGame ? '>' : ' ',
+                games[index].name);
+        }
+
+        iprintf("\n------------------------------\n");
+        iprintf("SU/GIU: SCEGLI\n");
+        iprintf("A: AVVIO (PROSSIMAMENTE)");
+    }
+}
+
 // CONTROLLO CARTELLE
 bool checkFolder(const char *path)
 {
