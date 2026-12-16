@@ -19,6 +19,7 @@
 #define SCREEN_WIDTH 256
 #define SCREEN_HEIGHT 192
 #define MAX_GAMES 100
+#define MENU_VISIBLE 8
 
 typedef struct
 {
@@ -28,6 +29,9 @@ typedef struct
 
 Game games[MAX_GAMES];
 int gameCount = 0;
+
+int selectedGame = 0;
+int firstVisible = 0;
 
 // RICONOSCIMENTO FORMATI
 bool isRomFile(const char *name)
@@ -92,45 +96,6 @@ void scanFolder(const char *folder)
     closedir(dir);
 }
 
-#define MENU_VISIBLE 8
-
-int selectedGame = 0;
-int firstVisible = 0;
-
-void drawGameMenu(void)
-{
-    consoleClear();
-
-    iprintf("      INKOS R4 - GIOCHI\n");
-    iprintf("------------------------------\n");
-    iprintf("Giochi trovati: %d\n\n", gameCount);
-
-    if (gameCount == 0)
-    {
-        iprintf("Nessun gioco trovato!\n\n");
-        iprintf("Inserisci i giochi nelle\n");
-        iprintf("cartelle ROMs.");
-    }
-    else
-    {
-        for (int i = 0; i < MENU_VISIBLE; i++)
-        {
-            int index = firstVisible + i;
-
-            if (index >= gameCount)
-                break;
-
-            iprintf("%c %s\n",
-                index == selectedGame ? '>' : ' ',
-                games[index].name);
-        }
-
-        iprintf("\n------------------------------\n");
-        iprintf("SU/GIU: SCEGLI\n");
-        iprintf("A: AVVIO (PROSSIMAMENTE)");
-    }
-}
-
 // CONTROLLO CARTELLE
 bool checkFolder(const char *path)
 {
@@ -179,6 +144,41 @@ void drawBackground(u16 *screen)
             screen[y * SCREEN_WIDTH + x] =
                 image[y * SCREEN_WIDTH + x] | 0x8000;
         }
+    }
+}
+
+// DISEGNO MENU GIOCHI
+void drawGameMenu(void)
+{
+    consoleClear();
+
+    iprintf("       INK N' JOY R4\n");
+    iprintf("------------------------------\n");
+    iprintf("Giochi trovati: %d\n\n", gameCount);
+
+    if (gameCount == 0)
+    {
+        iprintf("Nessun gioco trovato!\n\n");
+        iprintf("Inserisci i giochi nelle\n");
+        iprintf("cartelle ROMs.");
+    }
+    else
+    {
+        for (int i = 0; i < MENU_VISIBLE; i++)
+        {
+            int index = firstVisible + i;
+
+            if (index >= gameCount)
+                break;
+
+            iprintf("%c %s\n",
+                index == selectedGame ? '>' : ' ',
+                games[index].name);
+        }
+
+        iprintf("\n------------------------------\n");
+        iprintf("SU/GIU: SCEGLI\n");
+        iprintf("A: AVVIO (PROSSIMAMENTE)");
     }
 }
 
@@ -288,10 +288,9 @@ int main(void)
     scanFolder("fat:/ROMs/NES");
     scanFolder("fat:/ROMs/SNES");
 
-    // SCHERMATA GRAFICA DOPO IL LOGO
+    // GRAFICA SCHERMO SUPERIORE
     drawBackground(topScreen);
 
-    // TITOLO IN ALTO
     const u16 *title = (const u16 *)titleBitmap;
 
     for (int y = 0; y < TITLE_HEIGHT; y++)
@@ -303,7 +302,7 @@ int main(void)
         }
     }
 
-    // SCHERMO INFERIORE GRAFICO
+    // GRAFICA SCHERMO INFERIORE
     videoSetModeSub(MODE_5_2D);
     vramSetBankC(VRAM_C_SUB_BG);
 
@@ -316,10 +315,48 @@ int main(void)
 
     drawBackground(bottomScreen);
 
+    // INIZIALIZZA CONSOLE SULLO SCHERMO INFERIORE
+    consoleDemoInit();
+    drawGameMenu();
+
     // CICLO PRINCIPALE
     while (1)
     {
         scanKeys();
+        int keys = keysDown();
+        bool redraw = false;
+
+        if (gameCount > 0)
+        {
+            if (keys & KEY_UP)
+            {
+                if (selectedGame > 0)
+                {
+                    selectedGame--;
+
+                    if (selectedGame < firstVisible)
+                        firstVisible = selectedGame;
+
+                    redraw = true;
+                }
+            }
+
+            if (keys & KEY_DOWN)
+            {
+                if (selectedGame < gameCount - 1)
+                {
+                    selectedGame++;
+
+                    if (selectedGame >= firstVisible + MENU_VISIBLE)
+                        firstVisible = selectedGame - MENU_VISIBLE + 1;
+
+                    redraw = true;
+                }
+            }
+        }
+
+        if (redraw)
+            drawGameMenu();
 
         swiWaitForVBlank();
     }
