@@ -32,6 +32,7 @@ int gameCount = 0;
 
 int selectedGame = 0;
 int firstVisible = 0;
+bool detailsScreen = false;
 
 // ROM FORMAT DETECTION
 bool isRomFile(const char *name)
@@ -178,8 +179,39 @@ void drawGameMenu(void)
 
         iprintf("\n------------------------------\n");
         iprintf("UP/DOWN: SELECT\n");
-        iprintf("A: LAUNCH (COMING SOON)");
+        iprintf("A: GAME DETAILS");
     }
+}
+
+// GAME DETAILS
+void drawGameDetails(void)
+{
+    consoleClear();
+
+    iprintf("\n\n");
+    iprintf("       GAME DETAILS\n\n");
+
+    iprintf(" %s\n\n", games[selectedGame].name);
+
+    iprintf("       [ GAME ICON ]\n\n");
+    iprintf("          [ PLAY ]\n\n");
+
+    iprintf(" PRESS START OR TOUCH PLAY\n\n");
+    iprintf(" B: BACK TO GAME LIST");
+}
+
+// PLAY SCREEN
+void drawPlayMessage(void)
+{
+    consoleClear();
+
+    iprintf("\n\n\n");
+    iprintf("     GAME LAUNCHER\n\n");
+    iprintf(" Selected game:\n\n");
+    iprintf(" %s\n\n", games[selectedGame].name);
+    iprintf(" Game loading is\n");
+    iprintf(" not implemented yet.\n\n");
+    iprintf(" Press B to go back.");
 }
 
 // MAIN PROGRAM
@@ -281,6 +313,8 @@ int main(void)
     checkFolder("fat:/Emulators/SNES");
 
     // SCAN GAMES
+    gameCount = 0;
+
     scanFolder("fat:/ROMs/NDS");
     scanFolder("fat:/ROMs/GBA");
     scanFolder("fat:/ROMs/GB");
@@ -323,11 +357,13 @@ int main(void)
     while (1)
     {
         scanKeys();
+
         int keys = keysDown();
         bool redraw = false;
 
-        if (gameCount > 0)
+        if (!detailsScreen)
         {
+            // GAME LIST NAVIGATION
             if (keys & KEY_UP)
             {
                 if (selectedGame > 0)
@@ -353,10 +389,32 @@ int main(void)
                     redraw = true;
                 }
             }
-        }
 
-        if (redraw)
-            drawGameMenu();
+            // OPEN GAME DETAILS
+            if ((keys & KEY_A) && gameCount > 0)
+            {
+                detailsScreen = true;
+                drawGameDetails();
+            }
+
+            if (redraw)
+                drawGameMenu();
+        }
+        else
+        {
+            // BACK TO GAME LIST
+            if (keys & KEY_B)
+            {
+                detailsScreen = false;
+                drawGameMenu();
+            }
+
+            // CONFIRM PLAY
+            if (keys & KEY_START)
+            {
+                drawPlayMessage();
+            }
+        }
 
         swiWaitForVBlank();
     }
