@@ -21,6 +21,12 @@
 #define MAX_GAMES 100
 #define MENU_VISIBLE 8
 
+#define PLAY_X 48
+#define PLAY_Y 105
+#define PLAY_W 160
+#define PLAY_H 50
+#define PLAY_R 12
+
 typedef struct
 {
     char name[128];
@@ -28,11 +34,19 @@ typedef struct
 } Game;
 
 Game games[MAX_GAMES];
-int gameCount = 0;
 
+int gameCount = 0;
 int selectedGame = 0;
 int firstVisible = 0;
+
 bool detailsScreen = false;
+bool playMessageScreen = false;
+
+PrintConsole topConsole;
+PrintConsole bottomConsole;
+
+u16 *topScreen;
+u16 *bottomScreen;
 
 // ROM FORMAT DETECTION
 bool isRomFile(const char *name)
@@ -105,6 +119,7 @@ bool checkFolder(const char *path)
     if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
         return true;
 
+    consoleSelect(&bottomConsole);
     consoleClear();
 
     iprintf("\n\n MISSING FOLDER!\n\n");
@@ -148,9 +163,121 @@ void drawBackground(u16 *screen)
     }
 }
 
+// ROUNDED RECTANGLE
+void drawRoundedRect(
+    u16 *screen,
+    int x, int y,
+    int width, int height,
+    int radius,
+    u16 color)
+{
+    for (int py = 0; py < height; py++)
+    {
+        for (int px = 0; px < width; px++)
+        {
+            int cx = px;
+            int cy = py;
+
+            if (px < radius)
+                cx = radius;
+
+            if (px >= width - radius)
+                cx = width - radius - 1;
+
+            if (py < radius)
+                cy = radius;
+
+            if (py >= height - radius)
+                cy = height - radius - 1;
+
+            int dx = px - cx;
+            int dy = py - cy;
+
+            if (dx * dx + dy * dy <= radius * radius)
+            {
+                int sx = x + px;
+                int sy = y + py;
+
+                if (sx >= 0 && sx < SCREEN_WIDTH &&
+                    sy >= 0 && sy < SCREEN_HEIGHT)
+                {
+                    screen[sy * SCREEN_WIDTH + sx] =
+                        color | 0x8000;
+                }
+            }
+        }
+    }
+}
+
+// TOP SCREEN TITLE IMAGE
+void drawTopTitle(void)
+{
+    drawBackground(topScreen);
+
+    const u16 *title = (const u16 *)titleBitmap;
+
+    for (int y = 0; y < TITLE_HEIGHT; y++)
+    {
+        for (int x = 0; x < TITLE_WIDTH; x++)
+        {
+            topScreen[y * SCREEN_WIDTH + x] =
+                title[y * TITLE_WIDTH + x] | 0x8000;
+        }
+    }
+}
+
+// TEMPORARY GAME ICON
+void drawGameIcon(void)
+{
+    // Icon background
+    drawRoundedRect(
+        topScreen,
+        88, 88,
+        80, 72,
+        10,
+        RGB15(5, 12, 27)
+    );
+
+    // Cartridge label
+    drawRoundedRect(
+        topScreen,
+        97, 97,
+        62, 42,
+        5,
+        RGB15(10, 23, 31)
+    );
+
+    // Small decorative details
+    drawRoundedRect(
+        topScreen,
+        108, 108,
+        40, 5,
+        2,
+        RGB15(31, 31, 31)
+    );
+
+    drawRoundedRect(
+        topScreen,
+        108, 119,
+        25, 4,
+        2,
+        RGB15(20, 25, 31)
+    );
+
+    // Cartridge bottom
+    drawRoundedRect(
+        topScreen,
+        110, 145,
+        36, 7,
+        3,
+        RGB15(20, 20, 24)
+    );
+}
+
 // GAME MENU
 void drawGameMenu(void)
 {
+    consoleSelect(&bottomConsole);
     consoleClear();
 
     iprintf("        INK N' JOY R4\n");
@@ -183,26 +310,73 @@ void drawGameMenu(void)
     }
 }
 
-// GAME DETAILS
-void drawGameDetails(void)
+// GAME DETAILS - TOP SCREEN
+void drawDetailsTop(void)
 {
+    drawTopTitle();
+
+    drawGameIcon();
+
+    consoleSelect(&topConsole);
     consoleClear();
 
-    iprintf("\n\n");
-    iprintf("       GAME DETAILS\n\n");
-
-    iprintf(" %s\n\n", games[selectedGame].name);
-
-    iprintf("       [ GAME ICON ]\n\n");
-    iprintf("          [ PLAY ]\n\n");
-
-    iprintf(" PRESS START OR TOUCH PLAY\n\n");
-    iprintf(" B: BACK TO GAME LIST");
+    consoleSetCursor(&topConsole, 0, 22);
+    iprintf(" %s", games[selectedGame].name);
 }
 
-// PLAY SCREEN
+// GAME DETAILS - BOTTOM SCREEN
+void drawDetailsBottom(void)
+{
+    drawBackground(bottomScreen);
+
+    // Button shadow
+    drawRoundedRect(
+        bottomScreen,
+        PLAY_X,
+        PLAY_Y + 4,
+        PLAY_W,
+        PLAY_H,
+        PLAY_R,
+        RGB15(4, 12, 20)
+    );
+
+    // Blue PLAY button
+    drawRoundedRect(
+        bottomScreen,
+        PLAY_X,
+        PLAY_Y,
+        PLAY_W,
+        PLAY_H,
+        PLAY_R,
+        RGB15(5, 15, 29)
+    );
+
+    consoleSelect(&bottomConsole);
+    consoleClear();
+
+    consoleSetCursor(&bottomConsole, 14, 15);
+    iprintf("PLAY");
+
+    consoleSetCursor(&bottomConsole, 3, 21);
+    iprintf("PRESS START OR TOUCH PLAY");
+
+    consoleSetCursor(&bottomConsole, 9, 23);
+    iprintf("B: BACK");
+}
+
+// COMPLETE DETAILS SCREEN
+void drawGameDetails(void)
+{
+    drawDetailsTop();
+    drawDetailsBottom();
+}
+
+// PLAY MESSAGE
 void drawPlayMessage(void)
 {
+    playMessageScreen = true;
+
+    consoleSelect(&bottomConsole);
     consoleClear();
 
     iprintf("\n\n\n");
@@ -217,19 +391,25 @@ void drawPlayMessage(void)
 // MAIN PROGRAM
 int main(void)
 {
-    // TOP SCREEN: LOGO
+    // TOP SCREEN GRAPHICS
     videoSetMode(MODE_5_2D);
     vramSetBankA(VRAM_A_MAIN_BG);
 
-    int topBg = bgInit(3, BgType_Bmp16,
-                       BgSize_B16_256x256, 0, 0);
+    int topBg = bgInit(
+        3,
+        BgType_Bmp16,
+        BgSize_B16_256x256,
+        0,
+        0
+    );
 
     bgShow(topBg);
 
     setBackdropColor(0x7FFF);
 
-    u16 *topScreen = (u16 *)bgGetGfxPtr(topBg);
+    topScreen = (u16 *)bgGetGfxPtr(topBg);
 
+    // INITIAL LOGO
     const u16 *logo = (const u16 *)logoBitmap;
 
     int logoX = (SCREEN_WIDTH - LOGO_WIDTH) / 2;
@@ -250,8 +430,49 @@ int main(void)
         }
     }
 
+    // BOTTOM SCREEN GRAPHICS
+    videoSetModeSub(MODE_5_2D);
+    vramSetBankC(VRAM_C_SUB_BG);
+
+    int bottomBg = bgInitSub(
+        3,
+        BgType_Bmp16,
+        BgSize_B16_256x256,
+        0,
+        0
+    );
+
+    bgShow(bottomBg);
+
+    bottomScreen = (u16 *)bgGetGfxPtr(bottomBg);
+
+    drawBackground(bottomScreen);
+
+    // INITIALIZE TOP AND BOTTOM CONSOLES
+    consoleInit(
+        &topConsole,
+        0,
+        BgType_Text4bpp,
+        BgSize_T_256x256,
+        31,
+        0,
+        true,
+        true
+    );
+
+    consoleInit(
+        &bottomConsole,
+        0,
+        BgType_Text4bpp,
+        BgSize_T_256x256,
+        31,
+        0,
+        false,
+        true
+    );
+
     // INITIAL SCREEN
-    consoleDemoInit();
+    consoleSelect(&bottomConsole);
     consoleClear();
 
     iprintf("\n\n\n\n");
@@ -322,35 +543,10 @@ int main(void)
     scanFolder("fat:/ROMs/NES");
     scanFolder("fat:/ROMs/SNES");
 
-    // TOP SCREEN GRAPHICS
-    drawBackground(topScreen);
+    // INITIAL MENU GRAPHICS
+    drawTopTitle();
 
-    const u16 *title = (const u16 *)titleBitmap;
-
-    for (int y = 0; y < TITLE_HEIGHT; y++)
-    {
-        for (int x = 0; x < TITLE_WIDTH; x++)
-        {
-            topScreen[y * SCREEN_WIDTH + x] =
-                title[y * TITLE_WIDTH + x] | 0x8000;
-        }
-    }
-
-    // BOTTOM SCREEN GRAPHICS
-    videoSetModeSub(MODE_5_2D);
-    vramSetBankC(VRAM_C_SUB_BG);
-
-    int bottomBg = bgInitSub(3, BgType_Bmp16,
-                             BgSize_B16_256x256, 0, 0);
-
-    bgShow(bottomBg);
-
-    u16 *bottomScreen = (u16 *)bgGetGfxPtr(bottomBg);
-
-    drawBackground(bottomScreen);
-
-    // INITIALIZE MENU CONSOLE
-    consoleDemoInit();
+    consoleSelect(&bottomConsole);
     drawGameMenu();
 
     // MAIN LOOP
@@ -390,29 +586,65 @@ int main(void)
                 }
             }
 
-            // OPEN GAME DETAILS
+            // OPEN DETAILS
             if ((keys & KEY_A) && gameCount > 0)
             {
                 detailsScreen = true;
+                playMessageScreen = false;
+
                 drawGameDetails();
             }
 
             if (redraw)
+            {
+                consoleSelect(&bottomConsole);
                 drawGameMenu();
+            }
         }
         else
         {
-            // BACK TO GAME LIST
-            if (keys & KEY_B)
+            if (playMessageScreen)
             {
-                detailsScreen = false;
-                drawGameMenu();
+                // RETURN FROM PLAY MESSAGE
+                if (keys & KEY_B)
+                {
+                    playMessageScreen = false;
+                    drawGameDetails();
+                }
             }
-
-            // CONFIRM PLAY
-            if (keys & KEY_START)
+            else
             {
-                drawPlayMessage();
+                // BACK TO GAME LIST
+                if (keys & KEY_B)
+                {
+                    detailsScreen = false;
+
+                    drawTopTitle();
+
+                    consoleSelect(&bottomConsole);
+                    drawGameMenu();
+                }
+
+                // START BUTTON
+                if (keys & KEY_START)
+                {
+                    drawPlayMessage();
+                }
+
+                // TOUCHSCREEN PLAY BUTTON
+                if (keys & KEY_TOUCH)
+                {
+                    touchPosition touch;
+                    touchRead(&touch);
+
+                    if (touch.px >= PLAY_X &&
+                        touch.px <= PLAY_X + PLAY_W &&
+                        touch.py >= PLAY_Y &&
+                        touch.py <= PLAY_Y + PLAY_H)
+                    {
+                        drawPlayMessage();
+                    }
+                }
             }
         }
 
