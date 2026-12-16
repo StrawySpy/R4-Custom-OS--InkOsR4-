@@ -33,7 +33,7 @@ int gameCount = 0;
 int selectedGame = 0;
 int firstVisible = 0;
 
-// RICONOSCIMENTO FORMATI
+// ROM FORMAT DETECTION
 bool isRomFile(const char *name)
 {
     const char *ext = strrchr(name, '.');
@@ -51,7 +51,7 @@ bool isRomFile(const char *name)
         strcasecmp(ext, ".smc") == 0;
 }
 
-// SCANSIONE CARTELLE
+// GAME SCANNER
 void scanFolder(const char *folder)
 {
     DIR *dir = opendir(folder);
@@ -96,7 +96,7 @@ void scanFolder(const char *folder)
     closedir(dir);
 }
 
-// CONTROLLO CARTELLE
+// FOLDER CHECK
 bool checkFolder(const char *path)
 {
     struct stat st;
@@ -106,10 +106,10 @@ bool checkFolder(const char *path)
 
     consoleClear();
 
-    iprintf("\n\n CARTELLA MANCANTE!\n\n");
+    iprintf("\n\n MISSING FOLDER!\n\n");
     iprintf(" %s\n\n", path);
-    iprintf(" A = CREA\n");
-    iprintf(" B = SALTA\n");
+    iprintf(" A = CREATE\n");
+    iprintf(" B = SKIP\n");
 
     while (1)
     {
@@ -121,7 +121,7 @@ bool checkFolder(const char *path)
             if (mkdir(path, 0777) == 0)
                 return true;
 
-            iprintf("\n Errore creazione!");
+            iprintf("\n Creation failed!");
             return false;
         }
 
@@ -132,7 +132,7 @@ bool checkFolder(const char *path)
     }
 }
 
-// COPIA IMMAGINE 256x192
+// BACKGROUND IMAGE
 void drawBackground(u16 *screen)
 {
     const u16 *image = (const u16 *)backgroundBitmap;
@@ -147,20 +147,20 @@ void drawBackground(u16 *screen)
     }
 }
 
-// DISEGNO MENU GIOCHI
+// GAME MENU
 void drawGameMenu(void)
 {
     consoleClear();
 
-    iprintf("       INK N' JOY R4\n");
+    iprintf("        INK N' JOY R4\n");
     iprintf("------------------------------\n");
-    iprintf("Giochi trovati: %d\n\n", gameCount);
+    iprintf("Games Found: %d\n\n", gameCount);
 
     if (gameCount == 0)
     {
-        iprintf("Nessun gioco trovato!\n\n");
-        iprintf("Inserisci i giochi nelle\n");
-        iprintf("cartelle ROMs.");
+        iprintf("No Games Found!\n\n");
+        iprintf("Add games to the\n");
+        iprintf("ROMs folders.");
     }
     else
     {
@@ -177,15 +177,15 @@ void drawGameMenu(void)
         }
 
         iprintf("\n------------------------------\n");
-        iprintf("SU/GIU: SCEGLI\n");
-        iprintf("A: AVVIO (PROSSIMAMENTE)");
+        iprintf("UP/DOWN: SELECT\n");
+        iprintf("A: LAUNCH (COMING SOON)");
     }
 }
 
-// PROGRAMMA PRINCIPALE
+// MAIN PROGRAM
 int main(void)
 {
-    // SCHERMO SUPERIORE: LOGO
+    // TOP SCREEN: LOGO
     videoSetMode(MODE_5_2D);
     vramSetBankA(VRAM_A_MAIN_BG);
 
@@ -218,15 +218,15 @@ int main(void)
         }
     }
 
-    // SCHERMO INFERIORE: MESSAGGIO INIZIALE
+    // INITIAL SCREEN
     consoleDemoInit();
     consoleClear();
 
     iprintf("\n\n\n\n");
     iprintf("       INK N' JOY R4\n\n");
-    iprintf("        Premi START");
+    iprintf("        PRESS START");
 
-    // ATTESA START
+    // WAIT FOR START
     while (1)
     {
         scanKeys();
@@ -237,28 +237,28 @@ int main(void)
         swiWaitForVBlank();
     }
 
-    // CONTROLLO MICROSD
+    // SD CARD CHECK
     consoleClear();
 
     iprintf("\n\n INKOS R4\n");
-    iprintf("\n Controllo microSD...\n");
+    iprintf("\n Checking SD card...\n");
 
     if (!fatInitDefault())
     {
         consoleClear();
-        iprintf("\n ERRORE MICROSD!");
-        iprintf("\n Scheda non rilevata.");
+        iprintf("\n SD CARD ERROR!");
+        iprintf("\n Card not detected.");
 
         while (1)
             swiWaitForVBlank();
     }
 
-    // CARTELLE PRINCIPALI
+    // MAIN FOLDERS
     checkFolder("fat:/ROMs");
     checkFolder("fat:/Saves");
     checkFolder("fat:/Emulators");
 
-    // CARTELLE ROM
+    // ROM FOLDERS
     checkFolder("fat:/ROMs/NDS");
     checkFolder("fat:/ROMs/GBA");
     checkFolder("fat:/ROMs/GB");
@@ -266,7 +266,7 @@ int main(void)
     checkFolder("fat:/ROMs/NES");
     checkFolder("fat:/ROMs/SNES");
 
-    // CARTELLE SALVATAGGI
+    // SAVE FOLDERS
     checkFolder("fat:/Saves/NDS");
     checkFolder("fat:/Saves/GBA");
     checkFolder("fat:/Saves/GB");
@@ -274,13 +274,13 @@ int main(void)
     checkFolder("fat:/Saves/NES");
     checkFolder("fat:/Saves/SNES");
 
-    // CARTELLE EMULATORI
+    // EMULATOR FOLDERS
     checkFolder("fat:/Emulators/GBA");
     checkFolder("fat:/Emulators/GB-GBC");
     checkFolder("fat:/Emulators/NES");
     checkFolder("fat:/Emulators/SNES");
 
-    // SCANSIONE GIOCHI
+    // SCAN GAMES
     scanFolder("fat:/ROMs/NDS");
     scanFolder("fat:/ROMs/GBA");
     scanFolder("fat:/ROMs/GB");
@@ -288,7 +288,7 @@ int main(void)
     scanFolder("fat:/ROMs/NES");
     scanFolder("fat:/ROMs/SNES");
 
-    // GRAFICA SCHERMO SUPERIORE
+    // TOP SCREEN GRAPHICS
     drawBackground(topScreen);
 
     const u16 *title = (const u16 *)titleBitmap;
@@ -302,7 +302,7 @@ int main(void)
         }
     }
 
-    // GRAFICA SCHERMO INFERIORE
+    // BOTTOM SCREEN GRAPHICS
     videoSetModeSub(MODE_5_2D);
     vramSetBankC(VRAM_C_SUB_BG);
 
@@ -315,11 +315,11 @@ int main(void)
 
     drawBackground(bottomScreen);
 
-    // INIZIALIZZA CONSOLE SULLO SCHERMO INFERIORE
+    // INITIALIZE MENU CONSOLE
     consoleDemoInit();
     drawGameMenu();
 
-    // CICLO PRINCIPALE
+    // MAIN LOOP
     while (1)
     {
         scanKeys();
