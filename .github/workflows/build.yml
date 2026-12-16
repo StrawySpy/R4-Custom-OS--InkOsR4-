@@ -23,6 +23,12 @@ jobs:
           grit Source/data/background.png -gb -gB16 -m! -ftc -o Source/source/background
           grit Source/data/title.png -gb -gB16 -m! -ftc -o Source/source/title
 
+          grit Source/data/gba_icon.png -gb -gB16 -m! -ftc -o Source/source/gba_icon
+          grit Source/data/gb_icon.png -gb -gB16 -m! -ftc -o Source/source/gb_icon
+          grit Source/data/gbc_icon.png -gb -gB16 -m! -ftc -o Source/source/gbc_icon
+          grit Source/data/nes_icon.png -gb -gB16 -m! -ftc -o Source/source/nes_icon
+          grit Source/data/snes_icon.png -gb -gB16 -m! -ftc -o Source/source/snes_icon
+
           echo "FILE GENERATI:"
           find Source/source -iname "*.h"
           find Source/source -iname "*.c"
