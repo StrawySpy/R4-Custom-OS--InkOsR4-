@@ -12,6 +12,12 @@
 #include "background.h"
 #include "title.h"
 
+#include "gba_icon.h"
+#include "gb_icon.h"
+#include "gbc_icon.h"
+#include "nes_icon.h"
+#include "snes_icon.h"
+
 #define LOGO_WIDTH 180
 #define LOGO_HEIGHT 180
 #define TITLE_WIDTH 256
@@ -276,50 +282,222 @@ void drawTopTitle(void)
 
 
 // --------------------------------------------------
-// TEMPORARY GAME ICON
+// GAME ICONS
+// --------------------------------------------------
+
+#define GAME_ICON_SIZE 32
+
+static const u16 *getCustomGameIcon(const char *path)
+{
+    const char *ext = strrchr(path, '.');
+
+    if (ext == NULL)
+        return NULL;
+
+    if (strcasecmp(ext, ".gba") == 0)
+        return (const u16 *)gba_iconBitmap;
+
+    if (strcasecmp(ext, ".gb") == 0)
+        return (const u16 *)gb_iconBitmap;
+
+    if (strcasecmp(ext, ".gbc") == 0)
+        return (const u16 *)gbc_iconBitmap;
+
+    if (strcasecmp(ext, ".nes") == 0)
+        return (const u16 *)nes_iconBitmap;
+
+    if (strcasecmp(ext, ".sfc") == 0 ||
+        strcasecmp(ext, ".smc") == 0)
+        return (const u16 *)snes_iconBitmap;
+
+    return NULL;
+}
+
+
+// --------------------------------------------------
+// NDS BANNER ICON
+// --------------------------------------------------
+
+static bool drawNdsBannerIcon(const char *path, int x, int y)
+{
+    FILE *file = fopen(path, "rb");
+
+    if (file == NULL)
+        return false;
+
+    u32 bannerOffset = 0;
+
+    if (fseek(file, 0x68, SEEK_SET) != 0 ||
+        fread(&bannerOffset, sizeof(bannerOffset), 1, file) != 1 ||
+        bannerOffset == 0)
+    {
+        fclose(file);
+        return false;
+    }
+
+    u8 iconData[512];
+    u16 palette[16];
+
+    if (fseek(file, (long)(bannerOffset + 0x20), SEEK_SET) != 0 ||
+        fread(iconData, 1, sizeof(iconData), file) != sizeof(iconData))
+    {
+        fclose(file);
+        return false;
+    }
+
+    if (fseek(file, (long)(bannerOffset + 0x220), SEEK_SET) != 0 ||
+        fread(palette, sizeof(u16), 16, file) != 16)
+    {
+        fclose(file);
+        return false;
+    }
+
+    fclose(file);
+
+    for (int py = 0; py < GAME_ICON_SIZE; py++)
+    {
+        for (int px = 0; px < GAME_ICON_SIZE; px++)
+        {
+            int tileNumber = (py / 8) * 4 + (px / 8);
+            int pixelInTile = (py % 8) * 8 + (px % 8);
+            int byteIndex = tileNumber * 32 + pixelInTile / 2;
+
+            u8 packed = iconData[byteIndex];
+
+            int colorIndex =
+                (pixelInTile & 1) ? (packed >> 4) : (packed & 0x0F);
+
+            if (colorIndex == 0)
+                continue;
+
+            int sx = x + px;
+            int sy = y + py;
+
+            if (sx >= 0 && sx < 256 &&
+                sy >= 0 && sy < 192)
+            {
+                topScreen[sy * 256 + sx] =
+                    (palette[colorIndex] & 0x7FFF) | 0x8000;
+            }
+        }
+    }
+
+    return true;
+}
+
+
+// --------------------------------------------------
+// DRAW CUSTOM ICON
+// --------------------------------------------------
+
+static void drawCustomGameIcon(const u16 *bitmap, int x, int y)
+{
+    if (bitmap == NULL)
+        return;
+
+    for (int py = 0; py < GAME_ICON_SIZE; py++)
+    {
+        for (int px = 0; px < GAME_ICON_SIZE; px++)
+        {
+            int sx = x + px;
+            int sy = y + py;
+
+            if (sx >= 0 && sx < 256 &&
+                sy >= 0 && sy < 192)
+            {
+                topScreen[sy * 256 + sx] =
+                    (bitmap[py * GAME_ICON_SIZE + px] & 0x7FFF) | 0x8000;
+            }
+        }
+    }
+}
+
+
+// --------------------------------------------------
+// DRAW GAME ICON
 // --------------------------------------------------
 
 void drawGameIcon(void)
 {
+    if (gameCount <= 0 ||
+        selectedGame < 0 ||
+        selectedGame >= gameCount)
+        return;
+
+    const int iconX = 112;
+    const int iconY = 104;
+
     drawRoundedRect(
         topScreen,
-        88, 88,
-        80, 72,
-        10,
+        iconX - 8,
+        iconY - 8,
+        48,
+        48,
+        6,
         RGB15(5, 12, 27)
     );
 
-    drawRoundedRect(
-        topScreen,
-        97, 97,
-        62, 42,
-        5,
-        RGB15(10, 23, 31)
-    );
+    const char *path = games[selectedGame].path;
+    const char *ext = strrchr(path, '.');
 
-    drawRoundedRect(
-        topScreen,
-        108, 108,
-        40, 5,
-        2,
-        RGB15(31, 31, 31)
-    );
+    // Nintendo DS: icona originale dal banner della ROM.
+    if (ext != NULL && strcasecmp(ext, ".nds") == 0)
+    {
+        if (drawNdsBannerIcon(path, iconX, iconY))
+            return;
 
-    drawRoundedRect(
-        topScreen,
-        108, 119,
-        25, 4,
-        2,
-        RGB15(20, 25, 31)
-    );
+        drawRoundedRect(
+            topScreen,
+            iconX,
+            iconY,
+            32,
+            32,
+            3,
+            RGB15(18, 18, 24)
+        );
 
+        return;
+    }
+
+    // Altre console: icone PNG personalizzate.
+    const u16 *customIcon = getCustomGameIcon(path);
+
+    if (customIcon != NULL)
+    {
+        drawCustomGameIcon(customIcon, iconX, iconY);
+        return;
+    }
+
+    // Icona di riserva.
     drawRoundedRect(
         topScreen,
-        110, 145,
-        36, 7,
+        iconX,
+        iconY,
+        32,
+        32,
         3,
-        RGB15(20, 20, 24)
+        RGB15(18, 18, 24)
     );
+}
+
+
+// --------------------------------------------------
+// SELECTED GAME PREVIEW - TOP SCREEN
+// --------------------------------------------------
+
+void drawSelectedGamePreview(void)
+{
+    if (gameCount <= 0)
+        return;
+
+    drawGameIcon();
+
+    consoleSelect(&topConsole);
+
+    topConsole.cursorX = 0;
+    topConsole.cursorY = 23;
+
+    iprintf("%.30s", games[selectedGame].name);
 }
 
 
@@ -372,14 +550,7 @@ void drawDetailsTop(void)
 {
     drawTopTitle();
 
-    drawGameIcon();
-
-    consoleSelect(&topConsole);
-
-    topConsole.cursorX = 0;
-    topConsole.cursorY = 22;
-
-    iprintf(" %.30s", games[selectedGame].name);
+    drawSelectedGamePreview();
 }
 
 
@@ -448,7 +619,8 @@ void drawLogoSplash(void)
     {
         for (int x = 0; x < 256; x++)
         {
-            topScreen[y * 256 + x] = RGB15(31, 31, 31) | 0x8000;
+            topScreen[y * 256 + x] =
+                RGB15(31, 31, 31) | 0x8000;
         }
     }
 
@@ -628,6 +800,7 @@ int main(void)
 
     drawTopTitle();
     drawGameMenu();
+    drawSelectedGamePreview();
 
 
     // ----------------------------------------------
@@ -654,6 +827,7 @@ int main(void)
                         firstVisible = selectedGame;
 
                     drawGameMenu();
+                    drawSelectedGamePreview();
                 }
             }
 
@@ -673,6 +847,7 @@ int main(void)
                     }
 
                     drawGameMenu();
+                    drawSelectedGamePreview();
                 }
             }
 
@@ -707,6 +882,7 @@ int main(void)
 
                     drawTopTitle();
                     drawGameMenu();
+                    drawSelectedGamePreview();
                 }
 
 
