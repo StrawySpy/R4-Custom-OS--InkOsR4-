@@ -7,7 +7,7 @@
 #include <fat.h>
 #include <sys/stat.h>
 #include <dirent.h>
-
+#include "nds_loader_arm9.h"
 #include "logo.h"
 #include "background.h"
 #include "title.h"
@@ -590,19 +590,43 @@ void drawGameDetails(void)
 
 void drawPlayMessage(void)
 {
+    if (gameCount <= 0 ||
+        selectedGame < 0 ||
+        selectedGame >= gameCount)
+        return;
+
+    const char *path = games[selectedGame].path;
+    const char *ext = strrchr(path, '.');
+
     playMessageScreen = true;
 
     consoleSelect(&bottomConsole);
     consoleClear();
 
-    iprintf("       GAME LAUNCHER\n\n");
-    iprintf("Selected game:\n\n");
-    iprintf("%.30s\n\n", games[selectedGame].name);
-    iprintf("Game loading is\n");
-    iprintf("not implemented yet.\n\n");
-    iprintf("Press B to go back.");
-}
+    if (ext != NULL && strcasecmp(ext, ".nds") == 0)
+    {
+        iprintf("\n\n     INKOS R4\n\n");
+        iprintf("Loading game...\n\n");
+        iprintf("%.30s\n", games[selectedGame].name);
 
+        swiWaitForVBlank();
+
+        const char *args[] = { path };
+        int result = runNdsFile(path, 1, args);
+
+        // Se il loader ritorna, l'avvio non è riuscito.
+        consoleClear();
+        iprintf("\nNDS LAUNCH ERROR\n\n");
+        iprintf("Error code: %d\n\n", result);
+        iprintf("Press B to go back.");
+    }
+    else
+    {
+        iprintf("\n\nEmulator required.\n\n");
+        iprintf("Not connected yet.\n\n");
+        iprintf("Press B to go back.");
+    }
+}
 
 // --------------------------------------------------
 // LOGO SPLASH
