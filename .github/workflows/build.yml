@@ -28,7 +28,15 @@ jobs:
           make -C nds-hb-menu bootloader
           make -C nds-hb-menu bootstub
           find nds-hb-menu -type f \( -name "*.bin" -o -name "*.h" \)
+      - name: Integrate NDS loader
+        run: |
+          mkdir -p Source/loader
 
+          cp nds-hb-menu/source/nds_loader_arm9.c Source/source/
+          cp nds-hb-menu/source/nds_loader_arm9.h Source/source/
+
+          cp nds-hb-menu/data/load.bin Source/loader/
+          cp nds-hb-menu/data/bootstub.bin Source/loader/
       - name: Convert graphics
         run: |
           grit Source/data/logo.png -gb -gB16 -m! -ftc -o Source/source/logo
