@@ -1,4 +1,3 @@
-
 .SUFFIXES:
 
 include $(DEVKITARM)/ds_rules
@@ -7,6 +6,7 @@ TARGET := InkOsR4
 BUILD := build
 
 SOURCES := source
+DATA := loader
 INCLUDES := include build
 
 ARCH := -march=armv5te -mtune=arm946e-s -mthumb
@@ -30,12 +30,19 @@ GAME_SUBTITLE2 := Multi-console launcher
 ifneq ($(BUILD),$(notdir $(CURDIR)))
 
 export OUTPUT := $(CURDIR)/$(TARGET)
-export VPATH := $(foreach dir,$(SOURCES),$(CURDIR)/$(dir))
+
+export VPATH := $(foreach dir,$(SOURCES) $(DATA),$(CURDIR)/$(dir))
+
 export DEPSDIR := $(CURDIR)/$(BUILD)
 
 CFILES := $(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
-export OFILES := $(CFILES:.c=.o)
+
+BINFILES := $(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.bin)))
+
+export OFILES := $(CFILES:.c=.o) $(addsuffix .o,$(BINFILES))
+
 export LD := $(CC)
+
 export INCLUDE := $(foreach dir,$(INCLUDES),-I$(CURDIR)/$(dir)) \
 $(foreach dir,$(LIBDIRS),-I$(dir)/include) \
 -I$(CURDIR)/$(BUILD)
@@ -60,6 +67,17 @@ DEPENDS := $(OFILES:.o=.d)
 $(OUTPUT).nds: $(OUTPUT).elf
 
 $(OUTPUT).elf: $(OFILES)
+
+nds_loader_arm9.o: load_bin.h bootstub_bin.h
+
+load_bin.h: load.bin.o
+	@test -f $@
+
+bootstub_bin.h: bootstub.bin.o
+	@test -f $@
+
+%.bin.o: %.bin
+	@$(bin2o)
 
 -include $(DEPENDS)
 
