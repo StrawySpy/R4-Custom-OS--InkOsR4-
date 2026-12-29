@@ -16,7 +16,12 @@ jobs:
     steps:
       - name: Download repository
         uses: actions/checkout@v4
-
+      - name: Download NDS loader
+        uses: actions/checkout@v4
+        with:
+          repository: devkitPro/nds-hb-menu
+          path: nds-hb-menu
+          submodules: recursive
       - name: Convert graphics
         run: |
           grit Source/data/logo.png -gb -gB16 -m! -ftc -o Source/source/logo
