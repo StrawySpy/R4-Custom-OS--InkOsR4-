@@ -22,6 +22,11 @@ jobs:
           repository: devkitPro/nds-hb-menu
           path: nds-hb-menu
           submodules: recursive
+      - name: Build NDS loader
+        run: |
+          make -C nds-hb-menu bootloader
+          make -C nds-hb-menu bootstub
+          ls -lh nds-hb-menu/data/
       - name: Convert graphics
         run: |
           grit Source/data/logo.png -gb -gB16 -m! -ftc -o Source/source/logo
